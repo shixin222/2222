@@ -1,0 +1,10 @@
+#ifndef __TEMP_H__
+#define __TEMP_H__
+
+extern float current_temp;
+
+void temp_init();
+void temp_update();
+void temp_reset();
+
+#endif

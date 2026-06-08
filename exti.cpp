@@ -1,5 +1,8 @@
 #include "exti.h"
 #include "key.h"
+#include "temp.h"
+#include "light.h"
+#include "relay.h"
 
 // 默认AUTO模式
 volatile bool auto_mode = true;
@@ -52,11 +55,16 @@ void key2_scan()
             auto_mode = !auto_mode;
 
             // 切换到AUTO
-            if(auto_mode)
-            {
-                // 强制恢复00
-                relay_mode = 0;
-            }
+if(auto_mode)
+{
+    relay_mode = 0;
+
+    temp_reset();
+
+    relay_all_off();
+
+    Serial.println("SWITCH TO AUTO");
+}
 
             mode_changed = true;
         }
@@ -71,7 +79,7 @@ void key2_scan()
 
         // ===== 短按 =====
         if(hold_time > 50 &&
-           hold_time < 500)
+           hold_time < 800)
         {
             // 只有手动模式有效
             if(!auto_mode)

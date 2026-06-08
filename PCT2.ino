@@ -2,6 +2,8 @@
 #include "key.h"
 #include "relay.h"
 #include "exti.h"
+#include "light.h"
+#include "temp.h"
 
 void setup()
 {
@@ -18,34 +20,50 @@ void setup()
     Serial.println("System Start");
 
     Serial.println("AUTO MODE");
+
+    light_init();
+
+    temp_init();
 }
 
 void loop()
 {
-    // KEY2扫描
     key2_scan();
 
-    // KEY1总开关
     bool key1_state =
     digitalRead(key1_pin);
 
-    // KEY1关闭
-    if(!key1_state)
-    {
-        // 回到00
-        relay_mode = 0;
+    // 总开关关闭
+if(!key1_state)
+{
+    relay_mode = 0;
 
-        // 回到AUTO模式
-        auto_mode = true;
-    }
+    auto_mode = true;
 
-    // 更新继电器
+    temp_reset();
+
+    relay_all_off();
+
+    delay(100);
+
+    return;
+}
+
+    // 自动模式
+if(auto_mode)
+{
+    light_update();
+
+    temp_update();
+}
+else
+{
     relay_update(
         key1_state,
         relay_mode
     );
+}
 
-    // ===== 模式打印 =====
     static bool last_auto_mode =
     auto_mode;
 
@@ -64,6 +82,43 @@ void loop()
             "MANUAL MODE");
         }
     }
+static unsigned long lastPrint = 0;
 
-    delay(10);
+if(millis() - lastPrint > 1000)
+{
+    lastPrint = millis();
+
+    Serial.println();
+
+    Serial.println(
+    "========================");
+
+    Serial.print("MODE : ");
+    Serial.println(
+    auto_mode ?
+    "AUTO" :
+    "MANUAL");
+
+    Serial.print("KEY1 : ");
+    Serial.println(
+    key1_state ?
+    "ON" :
+    "OFF");
+
+    Serial.print("ADC  : ");
+    Serial.println(light_adc);
+
+    Serial.print("VOLT : ");
+    Serial.println(light_voltage);
+
+    Serial.print("TEMP : ");
+    Serial.print(current_temp);
+    Serial.println(" C");
+
+    Serial.println(
+    "========================");
+}
+
+    delay(20);
+
 }
